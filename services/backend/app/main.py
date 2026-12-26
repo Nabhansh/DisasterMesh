@@ -19,6 +19,14 @@ from app.ws import manager as ws_manager
 
 app = FastAPI(title="DisasterMesh Backend", version="1.0.0")
 
+
+@app.on_event("startup")
+async def _startup() -> None:
+    """Re-hydrate durable state on startup so pending messages survive restarts."""
+    from app.durability.recovery import recover
+
+    recover(api_routes.engine, db_path=api_routes.DB_PATH)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # tighten in production (Phase 7 security)
