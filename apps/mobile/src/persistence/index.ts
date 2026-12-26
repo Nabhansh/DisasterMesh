@@ -29,7 +29,6 @@ export const DB_NAME = 'disastermesh.db';
 /** Initialize the database and run the schema. Idempotent. */
 export async function initDb(): Promise<SQLiteDatabase> {
   if (db) return db;
-  // @ts-expect-error expo-sqlite may not be present in non-RN environments
   db = (await SQLite.openDatabaseAsync(DB_NAME)) as SQLiteDatabase;
   await db.execAsync(SCHEMA);
   return db;

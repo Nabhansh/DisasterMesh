@@ -1,8 +1,8 @@
 /**
  * DisasterMesh — Network Status screen (Phase 3, milestone 3C).
  *
- * Shows Bluetooth/Wi-Fi availability and connected-device count from the
- * native Nearby Connections module. Helps the operator confirm radios are on.
+ * Shows connected-device count from the native Nearby Connections module.
+ * Helps the operator confirm mesh connectivity.
  */
 
 import React, { useState, useEffect } from 'react';
@@ -12,32 +12,16 @@ import {
   ScrollView,
   StyleSheet,
   StatusBar,
-  Alert,
+  TouchableOpacity,
 } from 'react-native';
-import {
-  isBluetoothAvailable,
-  isWifiAvailable,
-  getConnectedDevices,
-} from '../transport/bridge';
+import { getConnectedDevices } from '../transport/bridge';
 
 export const NetworkStatusScreen: React.FC = () => {
-  const [bt, setBt] = useState<boolean | null>(null);
-  const [wifi, setWifi] = useState<boolean | null>(null);
   const [connectedCount, setCount] = useState(0);
 
   useEffect(() => {
     let mounted = true;
     const check = async () => {
-      try {
-        setBt(await isBluetoothAvailable());
-      } catch {
-        setBt(null);
-      }
-      try {
-        setWifi(await isWifiAvailable());
-      } catch {
-        setWifi(null);
-      }
       try {
         const list = await getConnectedDevices();
         if (mounted) setCount(list.length);
@@ -52,9 +36,10 @@ export const NetworkStatusScreen: React.FC = () => {
   }, []);
 
   const refresh = async () => {
-    try { setBt(await isBluetoothAvailable()); } catch {}
-    try { setWifi(await isWifiAvailable()); } catch {}
-    try { const list = await getConnectedDevices(); setCount(list.length); } catch {}
+    try {
+      const list = await getConnectedDevices();
+      setCount(list.length);
+    } catch {}
   };
 
   return (
@@ -69,18 +54,6 @@ export const NetworkStatusScreen: React.FC = () => {
         </View>
 
         <View style={styles.card}>
-          <View style={styles.row}>
-            <Text style={styles.label}>Bluetooth</Text>
-            <View style={styles.pillRow}>
-              <StatusPill value={bt} />
-            </View>
-          </View>
-          <View style={styles.row}>
-            <Text style={styles.label}>Wi-Fi</Text>
-            <View style={styles.pillRow}>
-              <StatusPill value={wifi} />
-            </View>
-          </View>
           <View style={styles.row}>
             <Text style={styles.label}>Connected devices</Text>
             <Text style={styles.value}>{connectedCount}</Text>
@@ -98,16 +71,6 @@ export const NetworkStatusScreen: React.FC = () => {
           </Text>
         </View>
       </ScrollView>
-    </View>
-  );
-};
-
-const StatusPill: React.FC<{ value: boolean | null }> = ({ value }) => {
-  const color = value === true ? '#2ecc71' : value === false ? '#c0392b' : '#bdc3c7';
-  const label = value === true ? 'Enabled' : value === false ? 'Disabled' : 'Unknown';
-  return (
-    <View style={[styles.pill, { backgroundColor: color }]}>
-      <Text style={styles.pillText}>{label}</Text>
     </View>
   );
 };
@@ -138,15 +101,6 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: 15, color: '#44545a', fontWeight: '600' },
   value: { fontSize: 15, color: '#0b3d4e', fontWeight: '800' },
-  pillRow: { flexDirection: 'row' },
-  pill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
-    minWidth: 70,
-    alignItems: 'center',
-  },
-  pillText: { color: '#fff', fontSize: 12, fontWeight: '800', textAlign: 'center' },
   refresh: {
     marginTop: 16,
     backgroundColor: '#0b3d4e',

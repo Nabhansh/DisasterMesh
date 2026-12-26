@@ -14,7 +14,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   StatusBar,
-  FlatList,
   Alert,
 } from 'react-native';
 import type { ConnectedDeviceNative } from '../transport/types';
@@ -91,7 +90,9 @@ export const NearbyDevicesScreen: React.FC = () => {
         Alert.alert('Discovery unavailable', (e as Error).message);
       }
     );
-    return () => stopDiscovery().catch(() => {});
+    return () => {
+      stopDiscovery().catch(() => {});
+    };
   }, []);
 
   return (

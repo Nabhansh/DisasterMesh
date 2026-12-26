@@ -8,6 +8,7 @@
  * Runs with Node.js (no Android SDK required).
  */
 
+import { describe, it, expect } from '@jest/globals';
 import { MeshEngine } from '../routing/meshEngine';
 import type { MessageEnvelope } from '../types';
 

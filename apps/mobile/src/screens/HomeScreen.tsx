@@ -14,7 +14,6 @@ import {
   StyleSheet,
   StatusBar,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
 import type { RootNavigationProp } from '../navigation/RootNavigator';
 
 export const HomeScreen: React.FC<RootNavigationProp<'Home'>> = ({ navigation }) => {

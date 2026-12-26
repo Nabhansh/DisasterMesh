@@ -15,18 +15,15 @@ import {
   TouchableOpacity,
   StyleSheet,
   StatusBar,
-  FlatList,
   Alert,
 } from 'react-native';
-import { useRoute, useNavigation } from '@react-navigation/native';
-import type { RouteProp } from '@react-navigation/native-stack';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 import type { MessageEnvelope } from '../types';
-import { MeshEngine } from '../routing/meshEngine';
 import { transportBridge } from '../transport/bridge';
-import { enqueueOutgoing, upsertMessage, recordSeen, getDevice } from '../persistence';
+import { enqueueOutgoing, upsertMessage, recordSeen } from '../persistence';
 
-type Route = RouteProp<RootStackParamList, 'Messaging'>;
+type Route = NativeStackScreenProps<RootStackParamList, 'Messaging'>;
 
 interface MessageBubble {
   id: string;
@@ -36,11 +33,10 @@ interface MessageBubble {
   time: string;
 }
 
-export const MessagingScreen: React.FC<Route> = ({ route, navigation }) => {
+export const MessagingScreen: React.FC<Route> = ({ route }) => {
   const { destinationId, destinationName } = route.params ?? {};
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<MessageBubble[]>([]);
-  const [engine, setEngine] = useState<MeshEngine | null>(null);
 
   useEffect(() => {
     // Engine is supplied by the App root via context in a production build.

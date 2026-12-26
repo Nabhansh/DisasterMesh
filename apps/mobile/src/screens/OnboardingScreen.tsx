@@ -13,11 +13,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   StatusBar,
-  Platform,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
 import type { RootNavigationProp } from '../navigation/RootNavigator';
-import type { RootStackParamList } from '../navigation/RootNavigator';
 
 type NavProp = RootNavigationProp<'Onboarding'>;
 

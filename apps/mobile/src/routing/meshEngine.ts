@@ -19,7 +19,6 @@
 
 import {
   MessageEnvelope,
-  MessageStatus,
   MessageType as MessageTypeEnum,
   RoutingDecision,
 } from '../types';

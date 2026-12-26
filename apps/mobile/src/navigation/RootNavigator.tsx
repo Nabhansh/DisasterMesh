@@ -11,10 +11,8 @@
  *  - Settings
  */
 
-import React from 'react';
-import { StackScreenProps } from '@react-navigation/native-stack';
+import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
 import { MeshEngine } from '../routing/meshEngine';
-import type { MessageEnvelope } from '../types';
 
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { HomeScreen } from '../screens/HomeScreen';
@@ -35,15 +33,23 @@ export type RootStackParamList = {
 };
 
 export type RootNavigationProp<T extends keyof RootStackParamList> =
-  StackScreenProps<RootStackParamList, T>;
+  NativeStackScreenProps<RootStackParamList, T>;
 
 export interface RootNavigatorProps {
   engine: MeshEngine;
 }
 
-export const RootNavigator = ({ engine }: RootNavigatorProps) => {
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
+export const RootNavigator = ({}: RootNavigatorProps) => {
   return (
-    <>
+    <Stack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: '#0b3d4e' },
+        headerTintColor: '#fff',
+        headerTitleStyle: { color: '#fff' },
+      }}
+    >
       <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ title: 'Welcome' }} />
       <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'Home' }} />
       <Stack.Screen
@@ -55,6 +61,6 @@ export const RootNavigator = ({ engine }: RootNavigatorProps) => {
       <Stack.Screen name="NearbyDevices" component={NearbyDevicesScreen} options={{ title: 'Nearby Devices' }} />
       <Stack.Screen name="NetworkStatus" component={NetworkStatusScreen} options={{ title: 'Network Status' }} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
-    </>
+    </Stack.Navigator>
   );
 };

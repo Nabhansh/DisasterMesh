@@ -6,10 +6,9 @@
  * communication.
  */
 
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StatusBar } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { initDb } from './src/persistence';
@@ -17,8 +16,6 @@ import { MeshEngine } from './src/routing/meshEngine';
 import type { MessageEnvelope } from './src/types';
 import { transportBridge } from './src/transport/bridge';
 import { RootNavigator } from './src/navigation/RootNavigator';
-
-const Stack = createNativeStackNavigator();
 
 export default function App() {
   const [initialized, setInitialized] = useState(false);
@@ -66,15 +63,7 @@ export default function App() {
       <StatusBar barStyle="light-content" backgroundColor="#0b3d4e" translucent={false} />
       <SafeAreaView style={{ flex: 1 }}>
         <NavigationContainer>
-          <Stack.Navigator
-            screenOptions={{
-              headerStyle: { backgroundColor: '#0b3d4e' },
-              headerTintColor: '#fff',
-              headerTitleStyle: { color: '#fff' },
-            }}
-          >
-            <RootNavigator engine={engine!} />
-          </Stack.Navigator>
+          <RootNavigator engine={engine!} />
         </NavigationContainer>
       </SafeAreaView>
     </>

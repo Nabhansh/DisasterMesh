@@ -4,7 +4,7 @@
  * App settings: device identity, TTL default, and persistence controls.
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -19,7 +19,7 @@ import { getDevice, upsertDevice } from '../persistence';
 
 export const SettingsScreen: React.FC = () => {
   const [deviceName, setDeviceName] = useState('');
-  const [ttl, setTtl] = useState(8);
+  const [ttl] = useState(8);
   const [persist, setPersist] = useState(true);
 
   useEffect(() => {
