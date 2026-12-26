@@ -1,0 +1,35 @@
+{
+  "name": "DisasterMesh",
+  "displayName": "DisasterMesh",
+  "expo": {
+    "name": "DisasterMesh",
+    "slug": "disastermesh",
+    "version": "0.1.0",
+    "owner": "disastermesh",
+    "plugins": [
+      "expo-sqlite"
+    ],
+    "android": {
+      "package": "com.disastermesh.mobile",
+      "googleServicesFile": null,
+      "permissions": [
+        "BLUETOOTH",
+        "BLUETOOTH_ADVERTISE",
+        "BLUETOOTH_CONNECT",
+        "BLUETOOTH_SCAN",
+        "ACCESS_WIFI_STATE",
+        "CHANGE_WIFI_STATE",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "INTERNET",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_DATA_SYNC",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.disastermesh.mobile",
+      "usesNonExemptEncryption": false
+    }
+  }
+}

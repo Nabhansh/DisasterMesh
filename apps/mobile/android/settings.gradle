@@ -1,0 +1,3 @@
+rootProject.name = 'disastermeshmobile'
+
+include ':app'
