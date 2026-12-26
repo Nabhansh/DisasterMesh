@@ -3,18 +3,12 @@ package com.disastermesh.meshtransport
 import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.net.wifi.WifiManager
-import android.os.Handler
-import android.os.Looper
-import androidx.annotation.NonNull
 import androidx.annotation.VisibleForTesting
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.Promise
-import com.facebook.react.bridge.ReadableArray
-import com.facebook.react.bridge.WritableArray
 import com.facebook.react.bridge.Arguments
-import com.facebook.react.bridge.WritableMap
 import com.facebook.react.modules.core.DeviceEventManagerModule
 import com.google.android.gms.nearby.Nearby
 import com.google.android.gms.nearby.connection.AdvertisingOptions
@@ -30,8 +24,6 @@ import com.google.android.gms.nearby.connection.PayloadTransferUpdate
 import com.google.android.gms.nearby.connection.Strategy
 import com.google.android.gms.tasks.OnFailureListener
 import com.google.android.gms.tasks.OnSuccessListener
-import com.google.android.gms.tasks.Task
-import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -44,10 +36,13 @@ import java.util.concurrent.ConcurrentHashMap
  * Events are emitted to JS through the React Native DeviceEventManager under
  * the event name "MeshTransportEvent".
  *
+ * Registered via MeshTransportPackage (ReactPackage). Compatible with both
+ * Classic and New Architectures (extends ReactContextBaseJavaModule).
+ *
  * TODO (when Android SDK is available):
- *   - Migrate to Turbo Native Module (Codegen) per RN New Architecture.
  *   - Add connection authentication token verification (Nearby auth tokens).
  *   - Add Bluetooth/Wi-Fi enable prompts (may require manual user action).
+ *   - Convert to full Turbo Native Module with Codegen JS spec.
  */
 
 class MeshTransportModule(
@@ -218,7 +213,6 @@ class MeshTransportModule(
 
   private val connectionLifecycleCallback = object : ConnectionLifecycleCallback {
     override fun onConnectionInitiated(endpointId: String, connectionInfo: ConnectionInfo) {
-      // Accept incoming connections automatically; JS can reject via rejectConnection.
       try {
         connectionsClient.acceptConnection(endpointId, payloadCallback)
         connectedDevices[endpointId] = connectionInfo.endpointName ?: endpointId
@@ -311,7 +305,6 @@ class MeshTransportModule(
   }
 
   /** Register a per-endpoint message listener (called from the TS bridge). */
-  @JvmOverride
   fun setMessageListener(endpointId: String, listener: (String) -> Unit) {
     messageListeners[endpointId] = listener
   }

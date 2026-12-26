@@ -1,16 +1,18 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("com.facebook.react")
+    id("expo-autolinking")
 }
 
 android {
     namespace = "com.disastermesh.mobile"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.disastermesh.mobile"
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
     }
@@ -54,8 +56,17 @@ android {
     }
 }
 
+repositories {
+    mavenCentral()
+    google()
+}
+
 dependencies {
-    implementation("com.facebook.react:react-android:+")
-    implementation("org.jetbrains.kotlin:kotlin-stdlib:1.9.22")
+    // Pin React Native Android to the same version as the JS package.
+    implementation("com.facebook.react:react-android:0.76.9")
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:1.9.25")
     implementation("com.google.android.gms:play-services-nearby:19.1.0")
+    // Expo modules (required by expo-sqlite) are autolinked via expo-autolinking plugin.
+    implementation(project(":expo-modules-core"))
+    implementation(project(":expo-sqlite"))
 }

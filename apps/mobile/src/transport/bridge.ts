@@ -1,16 +1,20 @@
 /**
  * DisasterMesh mobile transport bridge (Phase 3, milestone 3C).
  *
- * Bridges React Native to the Kotlin Turbo Native Module that drives Google's
- * Nearby Connections API (P2P_CLUSTER). All functions map to real physical
+ * Bridges React Native to the MeshTransport legacy native module
+ * (ReactContextBaseJavaModule, isTurboModule = false) that drives Google's
+ * Nearby Connections API (P2P_CLUSTER). The legacy module runs through the
+ * React Native New Architecture interoperability layer; it is NOT a fully
+ * implemented Turbo Native Module. All functions map to real physical
  * communication — there is no simulated transport here.
  *
- * Turbo Native Module setup (to be completed in Android Studio with the
- * Android SDK present):
+ * Future Turbo Native Module migration (tracked separately, milestone 3C;
+ * requires Android Studio + Android SDK):
  *   1. Add a Codegen spec (MeshTransportModule.js) defining the typed API.
- *   2. Implement MeshTransportModule.kt extending TurboModule.
- *   3. Register the package in MainApplication.kt / NewArchitecture entry.
- *   4. Rebuild with Gradle.
+ *   2. Run `npx react-native codegen` to generate the TurboModule interface.
+ *   3. Implement MeshTransportModule.kt against the generated interface.
+ *   4. Set isTurboModule = true in MeshTransportPackage and register via the
+ *      New Architecture entry.
  *
  * Until the native module is built and the app is compiled, these functions
  * throw a clear error explaining what is missing. They never fall back to a

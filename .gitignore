@@ -46,8 +46,6 @@ htmlcov/
 # Android / mobile
 apps/mobile/android/.gradle/
 apps/mobile/android/app/build/
-apps/mobile/android/gradlew
-apps/mobile/android/gradlew.bat
 apps/mobile/android/local.properties
 apps/mobile/.expo/
 
