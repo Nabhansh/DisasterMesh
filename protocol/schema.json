@@ -1,0 +1,79 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://disastermesh.org/protocol/message/v1",
+  "title": "DisasterMesh Message Envelope",
+  "description": "Versioned, language-agnostic message envelope for the offline mesh network. Single source of truth for Python (backend) and TypeScript (mobile/dashboard) implementations.",
+  "type": "object",
+  "protocol_version": "1.0.0",
+  "required": [
+    "message_id",
+    "sender_id",
+    "destination_id",
+    "message_type",
+    "timestamp",
+    "ttl",
+    "hop_count",
+    "payload",
+    "protocol_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "message_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Globally unique message identifier (UUID v4). Used for duplicate suppression."
+    },
+    "sender_id": {
+      "type": "string",
+      "description": "Unique device/node identifier of the originator."
+    },
+    "destination_id": {
+      "anyOf": [
+        { "type": "string", "description": "Unique device/node identifier of the intended recipient (unicast)." },
+        { "type": "string", "const": "broadcast", "description": "Broadcast identifier; message is forwarded to all neighbors." }
+      ]
+    },
+    "message_type": {
+      "type": "string",
+      "enum": [
+        "emergency_report",
+        "chat_message",
+        "ack",
+        "discovery",
+        "sync",
+        "keepalive"
+      ],
+      "description": "Type of message. Determines handling and payload schema."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 UTC timestamp of message creation."
+    },
+    "ttl": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255,
+      "description": "Time-to-live in hops. Decremented at each hop; message dropped at 0."
+    },
+    "hop_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255,
+      "description": "Number of hops the message has already traversed."
+    },
+    "payload": {
+      "type": "object",
+      "description": "Message-specific payload. Schema varies by message_type."
+    },
+    "protocol_version": {
+      "type": "string",
+      "const": "1.0.0",
+      "description": "Protocol version this envelope conforms to."
+    },
+    "signature": {
+      "type": "string",
+      "description": "Optional cryptographic signature over the envelope (Phase 7 security)."
+    }
+  }
+}

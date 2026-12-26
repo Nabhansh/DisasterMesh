@@ -1,0 +1,13 @@
+# DisasterMesh backend — Python 3.13
+fastapi==0.115.0
+uvicorn[standard]==0.32.0
+pydantic==2.9.2
+jsonschema==4.23.0
+python-dateutil==2.9.0.post0
+python-dotenv==1.0.1
+pytest==8.3.3
+pytest-asyncio==0.26.0
+# psycopg2-binary omitted for Phase 1: no cp313 wheel available; PostgreSQL
+# integration (sync service) is wired to DATABASE_URL but not yet used by
+# routes. Add psycopg2-binary / psycopg when DB integration lands (Phase 4+).
+
