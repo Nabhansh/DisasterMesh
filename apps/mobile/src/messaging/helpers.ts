@@ -376,6 +376,22 @@ export function storedMessageToBubble(
 
 
 /**
+ * Returns true when an envelope is part of the file transfer protocol (manifest,
+ * FILE_READY or FILE_RECEIVED_VERIFIED) and must not be persisted as a chat
+ * message by the app-level message listener.
+ */
+export function isFileTransferEnvelope(envelope: MessageEnvelope | null): boolean {
+  if (!envelope || envelope.message_type !== 'chat_message') return false;
+  const payload = (envelope.payload ?? {}) as Record<string, unknown>;
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+  const type = payload.type;
+  if (type === 'file_manifest' || type === 'file_ready' || type === 'file_received_verified') {
+    return true;
+  }
+  return payload.manifest != null;
+}
+
+/**
  * Extract a usable conversation key from an onMessageReceived event payload.
  * Returns null when the payload does not carry a usable endpoint id.
  */

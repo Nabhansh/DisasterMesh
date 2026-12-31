@@ -15,7 +15,7 @@ import { initDb } from './src/persistence';
 import { MeshEngine } from './src/routing/meshEngine';
 import type { MessageEnvelope } from './src/types';
 import { transportBridge } from './src/transport/bridge';
-import { parseIncomingEnvelope } from './src/messaging/helpers';
+import { parseIncomingEnvelope, isFileTransferEnvelope } from './src/messaging/helpers';
 import {
   upsertMessage,
   recordSeen,
@@ -83,6 +83,10 @@ export default function App() {
       const raw = payload?.message;
       const envelope = parseIncomingEnvelope(typeof raw === 'string' ? raw : '');
       if (!envelope) return;
+      // File protocol envelopes (manifest, FILE_READY, FILE_RECEIVED_VERIFIED)
+      // are handled by MessagingScreen and must not be persisted as chat
+      // messages here.
+      if (isFileTransferEnvelope(envelope)) return;
       try {
         await initDb();
         const seen = await isSeen(envelope.message_id);

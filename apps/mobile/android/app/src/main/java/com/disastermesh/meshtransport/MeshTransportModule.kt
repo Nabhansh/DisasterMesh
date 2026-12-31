@@ -87,6 +87,9 @@ class MeshTransportModule(
   /** endpointId -> deviceId for connected endpoints. */
   private val connectedDevices = ConcurrentHashMap<String, String>()
 
+  /** endpointId -> advertised endpoint name while a connection is being established. */
+  private val pendingEndpointNames = ConcurrentHashMap<String, String>()
+
   /** endpointId -> payload listener callbacks forwarded to JS. */
   private val messageListeners = ConcurrentHashMap<String, (String) -> Unit>()
 
@@ -401,29 +404,25 @@ class MeshTransportModule(
     try {
       activeTransfers.remove(transferId)
       // Cancel the actual in-flight Nearby payload using ConnectionsClient.cancelPayload.
-      val payloadId = outgoingTransferPayloads.remove(transferId)
-      if (payloadId != null) {
-        outgoingPayloadTransfers.remove(payloadId)
-        connectionsClient.cancelPayload(payloadId)
+      val outgoingPayloadId = outgoingTransferPayloads.remove(transferId)
+      if (outgoingPayloadId != null) {
+        outgoingPayloadTransfers.remove(outgoingPayloadId)
+        connectionsClient.cancelPayload(outgoingPayloadId)
           .addOnSuccessListener {
-            Log.d(TAG, "Payload cancelled successfully: transferId=$transferId payloadId=$payloadId")
+            Log.d(TAG, "Payload cancelled successfully: transferId=$transferId payloadId=$outgoingPayloadId")
           }
           .addOnFailureListener { e ->
             Log.w(TAG, "Failed to cancel payload: ${e.message}")
           }
       }
-      // Clean up partial files in app-managed attachments directory.
-      try {
-        val attachmentsDir = File(reactApplicationContext.filesDir, "attachments")
-        if (attachmentsDir.exists()) {
-          attachmentsDir.listFiles()?.forEach { f ->
-            if (f.name.startsWith("received_")) {
-              f.delete()
-            }
-          }
-        }
-      } catch (e: Exception) {
-        Log.w(TAG, "Failed to clean up partial files: ${e.message}")
+      // Clean up a partial incoming file only if this transfer owned one.
+      val incomingPayloadId = incomingTransferPayloads.remove(transferId)
+      if (incomingPayloadId != null) {
+        incomingPayloads.remove(incomingPayloadId)
+        incomingTransferIds.remove(incomingPayloadId)
+        incomingPayloadUris.remove(incomingPayloadId)
+        lastProgressEmit.remove(incomingPayloadId.toString())
+        deleteReceivedPayloadFile(incomingPayloadId)
       }
       emitFileEvent("fileTransferCancelled", mapOf(
         "transfer_id" to transferId,
@@ -448,9 +447,9 @@ class MeshTransportModule(
     override fun onConnectionInitiated(endpointId: String, connectionInfo: ConnectionInfo) {
       try {
         val deviceId = connectionInfo.endpointName ?: endpointId
+        pendingEndpointNames[endpointId] = deviceId
         if (!connectedDevices.containsKey(endpointId)) {
           connectionsClient.acceptConnection(endpointId, payloadCallback)
-          connectedDevices[endpointId] = deviceId
         }
         emitEvent("onConnectionInitiated", mapOf<String, Any?>(
           "endpoint_id" to endpointId,
@@ -464,12 +463,16 @@ class MeshTransportModule(
 
     override fun onConnectionResult(endpointId: String, resolution: ConnectionResolution) {
       if (resolution.status.isSuccess) {
-        connectedDevices[endpointId] = endpointId
+        val pendingName = pendingEndpointNames.remove(endpointId) as String?
+        val connectedName = connectedDevices[endpointId] as String?
+        val deviceId = pendingName ?: connectedName ?: endpointId
+        connectedDevices[endpointId] = deviceId
         emitEvent("onConnectionResult", mapOf<String, Any?>(
           "endpoint_id" to endpointId,
           "status" to "connected",
         ))
       } else {
+        pendingEndpointNames.remove(endpointId)
         connectedDevices.remove(endpointId)
         messageListeners.remove(endpointId)
         emitEvent("onConnectionResult", mapOf<String, Any?>(
@@ -481,8 +484,10 @@ class MeshTransportModule(
     }
 
     override fun onDisconnected(endpointId: String) {
+      pendingEndpointNames.remove(endpointId)
       connectedDevices.remove(endpointId)
       messageListeners.remove(endpointId)
+      failTransfersForEndpoint(endpointId, "Disconnected")
       emitEvent("onDisconnected", mapOf<String, Any?>("endpoint_id" to endpointId))
     }
   }
@@ -498,8 +503,8 @@ class MeshTransportModule(
     }
 
     override fun onEndpointLost(endpointId: String) {
-      connectedDevices.remove(endpointId)
-      messageListeners.remove(endpointId)
+      // An endpoint that is no longer discoverable may still be connected.
+      // Do not clear connection state here; only notify JS.
       emitEvent("onEndpointLost", mapOf<String, Any?>("endpoint_id" to endpointId))
     }
   }
@@ -508,6 +513,11 @@ class MeshTransportModule(
     override fun onPayloadReceived(endpointId: String, payload: Payload) {
       // Handle BYTES payloads (text messages and manifests).
       payload.asBytes()?.let { bytes ->
+        // Nearby Connections limits a single BYTES payload to 256 KB on the wire.
+        if (bytes.size > 262144) {
+          Log.w(TAG, "Oversized BYTES payload from $endpointId (${bytes.size} bytes) ignored")
+          return
+        }
         val message = String(bytes, Charsets.UTF_8)
         messageListeners[endpointId]?.invoke(message)
         emitEvent("onMessageReceived", mapOf<String, Any?>(
@@ -524,6 +534,7 @@ class MeshTransportModule(
         val associatedTransferId = pendingIncomingTransfers.remove(endpointId)
         if (associatedTransferId != null) {
           incomingTransferIds[payloadId] = associatedTransferId
+          incomingTransferPayloads[associatedTransferId] = payloadId
         }
         // Store the URI supplied by Nearby for ContentResolver access.
         val uri = filePayload.asUri()
@@ -544,6 +555,9 @@ class MeshTransportModule(
       if (incomingPayloads.containsKey(payloadId)) {
         when (update.status) {
           PayloadTransferUpdate.Status.SUCCESS -> {
+            if (!incomingPayloads.containsKey(payloadId)) {
+              incomingPayloads[payloadId] = endpointId
+            }
             handleIncomingFilePayloadSuccess(
               payloadId,
               endpointId,
@@ -554,6 +568,9 @@ class MeshTransportModule(
           PayloadTransferUpdate.Status.FAILURE -> {
             val srcEndpoint = incomingPayloads.remove(payloadId) ?: endpointId
             val incomingTransferId = incomingTransferIds.remove(payloadId) ?: payloadId.toString()
+            incomingTransferPayloads.remove(incomingTransferId)
+            incomingPayloadUris.remove(payloadId)
+            lastProgressEmit.remove(payloadId.toString())
             emitFileEvent("fileTransferFailed", mapOf(
               "transfer_id" to incomingTransferId,
               "endpoint_id" to srcEndpoint,
@@ -568,6 +585,10 @@ class MeshTransportModule(
           PayloadTransferUpdate.Status.CANCELED -> {
             val srcEndpoint = incomingPayloads.remove(payloadId) ?: endpointId
             val incomingTransferId = incomingTransferIds.remove(payloadId) ?: payloadId.toString()
+            incomingTransferPayloads.remove(incomingTransferId)
+            incomingPayloadUris.remove(payloadId)
+            lastProgressEmit.remove(payloadId.toString())
+            deleteReceivedPayloadFile(payloadId)
             emitFileEvent("fileTransferCancelled", mapOf(
               "transfer_id" to incomingTransferId,
               "endpoint_id" to srcEndpoint,
@@ -610,6 +631,7 @@ class MeshTransportModule(
             activeTransfers.remove(outgoingTransferId)
             outgoingTransferPayloads.remove(outgoingTransferId)
             outgoingPayloadTransfers.remove(payloadId)
+            lastProgressEmit.remove(outgoingTransferId)
             emitFileEvent("fileTransferCompleted", mapOf(
               "transfer_id" to outgoingTransferId,
               "endpoint_id" to epId,
@@ -624,6 +646,7 @@ class MeshTransportModule(
             activeTransfers.remove(outgoingTransferId)
             outgoingTransferPayloads.remove(outgoingTransferId)
             outgoingPayloadTransfers.remove(payloadId)
+            lastProgressEmit.remove(outgoingTransferId)
             emitFileEvent("fileTransferFailed", mapOf(
               "transfer_id" to outgoingTransferId,
               "endpoint_id" to epId,
@@ -639,6 +662,7 @@ class MeshTransportModule(
             activeTransfers.remove(outgoingTransferId)
             outgoingTransferPayloads.remove(outgoingTransferId)
             outgoingPayloadTransfers.remove(payloadId)
+            lastProgressEmit.remove(outgoingTransferId)
             emitFileEvent("fileTransferCancelled", mapOf(
               "transfer_id" to outgoingTransferId,
               "endpoint_id" to epId,
@@ -750,7 +774,9 @@ class MeshTransportModule(
   ) {
     val srcEndpoint = incomingPayloads.remove(payloadId) ?: endpointId
     val incomingTransferId = incomingTransferIds.remove(payloadId) ?: payloadId.toString()
+    incomingTransferPayloads.remove(incomingTransferId)
     val uriString = incomingPayloadUris.remove(payloadId)
+    lastProgressEmit.remove(payloadId.toString())
     val copied = copyIncomingPayloadToAppStorage(payloadId, uriString, totalBytes)
     emitFileEvent("fileTransferCompleted", mapOf(
       "transfer_id" to incomingTransferId,
@@ -787,12 +813,12 @@ class MeshTransportModule(
     var localPath: String? = null
     var sha256: String? = null
     var fileSize: Long = fallbackSize
+    val attachmentsDir = File(reactApplicationContext.filesDir, "attachments")
+    val destFile = File(attachmentsDir, "received_${payloadId}")
     try {
-      val attachmentsDir = File(reactApplicationContext.filesDir, "attachments")
       if (!attachmentsDir.exists()) {
         attachmentsDir.mkdirs()
       }
-      val destFile = File(attachmentsDir, "received_${payloadId}")
       val uri = if (uriString != null) Uri.parse(uriString) else null
       if (uri != null) {
         val contentResolver: ContentResolver = reactApplicationContext.contentResolver
@@ -817,7 +843,14 @@ class MeshTransportModule(
     } catch (e: Exception) {
       Log.e(TAG, "Failed to copy received file: ${e.message}", e)
       // Clean up partial file on error.
-      // localPath remains null -> JS side will handle failure.
+      try {
+        if (destFile.exists()) destFile.delete()
+      } catch (cleanup: Exception) {
+        Log.w(TAG, "Failed to delete partial file: ${cleanup.message}")
+      }
+      localPath = null
+      sha256 = null
+      fileSize = fallbackSize
     }
     return IncomingCopyResult(localPath, sha256, fileSize)
   }
@@ -856,6 +889,60 @@ class MeshTransportModule(
   }
 
   /** Check whether Bluetooth is available/enabled (best-effort). */
+  /** Delete a partial incoming FILE payload from app-managed storage. */
+  private fun deleteReceivedPayloadFile(payloadId: Long) {
+    try {
+      val f = File(File(reactApplicationContext.filesDir, "attachments"), "received_$payloadId")
+      if (f.exists()) f.delete()
+    } catch (e: Exception) {
+      Log.w(TAG, "Failed to delete received payload file: ${e.message}")
+    }
+  }
+
+  /** Fail and clean up every active transfer tied to an endpoint. */
+  private fun failTransfersForEndpoint(endpointId: String, reason: String) {
+    pendingEndpointNames.remove(endpointId)
+    pendingIncomingTransfers.remove(endpointId)
+    val incomingIds = incomingPayloads.entries.filter { it.value == endpointId }.map { it.key }
+    for (payloadId in incomingIds) {
+      incomingPayloads.remove(payloadId)
+      val transferId = incomingTransferIds.remove(payloadId) ?: payloadId.toString()
+      incomingTransferPayloads.remove(transferId)
+      incomingPayloadUris.remove(payloadId)
+      lastProgressEmit.remove(payloadId.toString())
+      deleteReceivedPayloadFile(payloadId)
+      emitFileEvent("fileTransferFailed", mapOf(
+        "transfer_id" to transferId,
+        "endpoint_id" to endpointId,
+        "bytes_transferred" to 0L,
+        "total_bytes" to 0L,
+        "percentage" to 0.0,
+        "direction" to "incoming",
+        "status" to "failed",
+        "error" to reason
+      ))
+    }
+    val outgoingIds = activeTransfers.entries.filter { it.value == endpointId }.map { it.key }
+    for (transferId in outgoingIds) {
+      activeTransfers.remove(transferId)
+      val payloadId = outgoingTransferPayloads.remove(transferId)
+      if (payloadId != null) {
+        outgoingPayloadTransfers.remove(payloadId)
+        lastProgressEmit.remove(transferId)
+      }
+      emitFileEvent("fileTransferFailed", mapOf(
+        "transfer_id" to transferId,
+        "endpoint_id" to endpointId,
+        "bytes_transferred" to 0L,
+        "total_bytes" to 0L,
+        "percentage" to 0.0,
+        "direction" to "outgoing",
+        "status" to "failed",
+        "error" to reason
+      ))
+    }
+  }
+
   @ReactMethod
   fun isBluetoothAvailable(promise: Promise) {
     val adapter = android.bluetooth.BluetoothAdapter.getDefaultAdapter()
