@@ -35,7 +35,7 @@ export const HomeScreen: React.FC<RootNavigationProp<'Home'>> = ({ navigation })
               <Text style={styles.cardCaption}>Discover &amp; connect</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('Messaging', { destinationId: '', destinationName: 'Broadcast' })}>
+            <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('Messaging')}>
               <View style={styles.icon} />
               <Text style={styles.cardTitle}>Send Message</Text>
               <Text style={styles.cardCaption}>Compose &amp; deliver</Text>

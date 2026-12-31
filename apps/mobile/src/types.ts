@@ -38,6 +38,17 @@ export interface MessageEnvelope {
   payload: Record<string, unknown>;
   protocol_version: string; // "1.0.0"
   signature?: string;
+  // Optional attachment metadata for Phase 1 (local only).
+  // Device-local fields (local_path, thumbnail_path) must NEVER be sent.
+  attachment?: {
+    attachment_id: string;
+    transfer_id: string;
+    media_type: 'photo' | 'video';
+    mime_type: string;
+    filename: string;
+    file_size: number;
+    sha256: string;
+  };
 }
 
 export interface StoredMessage extends MessageEnvelope {
@@ -96,4 +107,42 @@ export interface RoutingDecision {
   reason: string; // 'delivered_locally' | 'forwarded' | 'duplicate' | 'ttl_expired' | 'ack_consumed' | 'no_destination'
   envelope?: MessageEnvelope;
   ack_envelope?: MessageEnvelope;
+}
+
+// Attachment metadata interface for local persistence.
+export interface AttachmentMetadata {
+  attachment_id: string;
+  message_id: string;
+  transfer_id: string;
+  media_type: 'photo' | 'video';
+  mime_type: string;
+  filename: string;
+  file_size: number;
+  sha256: string;
+  timestamp: string;
+  transfer_status: 'pending' | 'completed' | 'failed' | 'cancelled';
+  local_path: string;
+  thumbnail_path?: string | null;
+  endpoint_id?: string | null;
+  direction?: 'outgoing' | 'incoming';
+}
+
+export interface AttachmentPreview {
+  uri: string;
+  filename: string;
+  file_size: number;
+  media_type: 'photo' | 'video';
+}
+
+export interface SentAttachment {
+  attachment_id: string;
+  transfer_id: string;
+  media_type: 'photo' | 'video';
+  mime_type: string;
+  filename: string;
+  file_size: number;
+  sha256: string;
+  local_path: string;
+  // Excluded from message envelope sent to other devices:
+  // local_path and thumbnail_path are device-local fields only.
 }

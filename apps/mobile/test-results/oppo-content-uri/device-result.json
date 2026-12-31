@@ -1,0 +1,236 @@
+{
+  "kind": "LOCAL_CONTENT_URI_RECEIVER_TEST_NOT_NEARBY",
+  "note": "Single-device content:// URI receiver pipeline test. Not a real Nearby phone-to-phone transfer.",
+  "pass": true,
+  "timestamp": "2026-12-31T12:08:15.158Z",
+  "scenarios": [
+    {
+      "scenario": "valid",
+      "pass": true,
+      "checks": [
+        {
+          "id": "manifest_pipeline",
+          "name": "Incoming manifest reached production receiver pipeline and persisted pending state",
+          "pass": true,
+          "detail": "ok=true reason=none pending=pending"
+        },
+        {
+          "id": "content_uri_used",
+          "name": "Simulated payload was supplied as a real Android content:// URI",
+          "pass": true,
+          "detail": "content_uri=content://com.disastermesh.mobile.debug.receiver-test/payload_valid_5402d6e6-4f3d-4998-b13e-4611db21118e.png"
+        },
+        {
+          "id": "pipeline_reached",
+          "name": "Injected attachment reached production receiver completion pipeline",
+          "pass": true,
+          "detail": "transfer_id=transfer-c66bd0ed-9c29-4d32-9885-a392badbc872 local_path=/data/user/0/com.disastermesh.mobile/files/attachments/received_900000001"
+        },
+        {
+          "id": "app_storage_copy",
+          "name": "Production ContentResolver copy wrote the content:// payload into app-managed storage",
+          "pass": true,
+          "detail": "path=/data/user/0/com.disastermesh.mobile/files/attachments/received_900000001 exists=true size=621 prefix=/data/user/0/com.disastermesh.mobile/files/attachments/"
+        },
+        {
+          "id": "size_verified",
+          "name": "Actual file size on disk was verified against the manifest",
+          "pass": true,
+          "detail": "manifest=621 actual=621 native=621"
+        },
+        {
+          "id": "sha256_verified",
+          "name": "Native SHA-256 of stored file matched manifest SHA-256",
+          "pass": true,
+          "detail": "manifest=c7092d31a526b926623164b6fc7899833d3c9811f866a77d2d05b06d446648b3 disk=c7092d31a526b926623164b6fc7899833d3c9811f866a77d2d05b06d446648b3 native=c7092d31a526b926623164b6fc7899833d3c9811f866a77d2d05b06d446648b3"
+        },
+        {
+          "id": "sqlite_persisted",
+          "name": "Received attachment persisted as completed in SQLite with matching IDs, path, size and SHA-256",
+          "pass": true,
+          "detail": "status=completed path=/data/user/0/com.disastermesh.mobile/files/attachments/received_900000001 size=621"
+        },
+        {
+          "id": "retrieved_displayed",
+          "name": "Received attachment retrieved from SQLite and decoded as a displayable image",
+          "pass": true,
+          "detail": "decoded={\"height\":64,\"width\":96,\"bounds_height\":64,\"bounds_width\":96,\"ok\":true} label=621 bytes"
+        },
+        {
+          "id": "verified_ack_after_verification",
+          "name": "FILE_RECEIVED_VERIFIED generated once, after verification and persistence",
+          "pass": true,
+          "detail": "ready=1 verified=1 stageOrder=6<7"
+        }
+      ]
+    },
+    {
+      "scenario": "corrupt",
+      "pass": true,
+      "checks": [
+        {
+          "id": "manifest_pipeline",
+          "name": "Incoming manifest reached production receiver pipeline and persisted pending state",
+          "pass": true,
+          "detail": "ok=true reason=none pending=pending"
+        },
+        {
+          "id": "content_uri_used",
+          "name": "Simulated payload was supplied as a real Android content:// URI",
+          "pass": true,
+          "detail": "content_uri=content://com.disastermesh.mobile.debug.receiver-test/payload_corrupt_206ec929-b988-476e-ba10-29e1bfcefe96.png"
+        },
+        {
+          "id": "pipeline_reached",
+          "name": "Injected attachment reached production receiver completion pipeline",
+          "pass": true,
+          "detail": "transfer_id=transfer-fe51bc8c-26c4-4d3e-b6ef-e0c43fae23b5 local_path=/data/user/0/com.disastermesh.mobile/files/attachments/received_900000002"
+        },
+        {
+          "id": "app_storage_copy",
+          "name": "Production ContentResolver copy wrote the content:// payload into app-managed storage",
+          "pass": true,
+          "detail": "path=/data/user/0/com.disastermesh.mobile/files/attachments/received_900000002 exists=true size=621 prefix=/data/user/0/com.disastermesh.mobile/files/attachments/"
+        },
+        {
+          "id": "corrupted_rejected",
+          "name": "Corrupted (corrupt) file rejected by production receiver verification",
+          "pass": true,
+          "detail": "reason=sha256_mismatch status=failed path="
+        },
+        {
+          "id": "no_verified_ack",
+          "name": "No FILE_RECEIVED_VERIFIED generated for rejected file",
+          "pass": true,
+          "detail": "ready=1 verified=0"
+        }
+      ]
+    },
+    {
+      "scenario": "truncated",
+      "pass": true,
+      "checks": [
+        {
+          "id": "manifest_pipeline",
+          "name": "Incoming manifest reached production receiver pipeline and persisted pending state",
+          "pass": true,
+          "detail": "ok=true reason=none pending=pending"
+        },
+        {
+          "id": "content_uri_used",
+          "name": "Simulated payload was supplied as a real Android content:// URI",
+          "pass": true,
+          "detail": "content_uri=content://com.disastermesh.mobile.debug.receiver-test/payload_truncated_e414f57e-bf51-4986-9a5f-8490429a2889.png"
+        },
+        {
+          "id": "pipeline_reached",
+          "name": "Injected attachment reached production receiver completion pipeline",
+          "pass": true,
+          "detail": "transfer_id=transfer-2e236782-b10a-4e32-a14c-3919a2be0b96 local_path=/data/user/0/com.disastermesh.mobile/files/attachments/received_900000003"
+        },
+        {
+          "id": "app_storage_copy",
+          "name": "Production ContentResolver copy wrote the content:// payload into app-managed storage",
+          "pass": true,
+          "detail": "path=/data/user/0/com.disastermesh.mobile/files/attachments/received_900000003 exists=true size=310 prefix=/data/user/0/com.disastermesh.mobile/files/attachments/"
+        },
+        {
+          "id": "corrupted_rejected",
+          "name": "Corrupted (truncated) file rejected by production receiver verification",
+          "pass": true,
+          "detail": "reason=size_mismatch status=failed path="
+        },
+        {
+          "id": "no_verified_ack",
+          "name": "No FILE_RECEIVED_VERIFIED generated for rejected file",
+          "pass": true,
+          "detail": "ready=1 verified=0"
+        }
+      ]
+    },
+    {
+      "scenario": "missing_content",
+      "pass": true,
+      "checks": [
+        {
+          "id": "manifest_pipeline",
+          "name": "Incoming manifest reached production receiver pipeline and persisted pending state",
+          "pass": true,
+          "detail": "ok=true reason=none pending=pending"
+        },
+        {
+          "id": "content_uri_used",
+          "name": "Simulated payload was supplied as a real Android content:// URI",
+          "pass": true,
+          "detail": "content_uri=content://com.disastermesh.mobile.debug.receiver-test/payload_missing_content_164e3b66-7c8e-41ce-a73e-812ab7f750e8.png"
+        },
+        {
+          "id": "pipeline_reached",
+          "name": "Injected attachment reached production receiver completion pipeline",
+          "pass": true,
+          "detail": "transfer_id=transfer-2d7c51ff-3e4b-430c-b8ae-af850a738c32 local_path="
+        },
+        {
+          "id": "invalid_content_not_stored",
+          "name": "Invalid or missing content:// URI did not produce a stored file",
+          "pass": true,
+          "detail": "path= exists=false"
+        },
+        {
+          "id": "corrupted_rejected",
+          "name": "Missing content:// payload rejected by production receiver verification",
+          "pass": true,
+          "detail": "reason=missing_local_file status=failed path="
+        },
+        {
+          "id": "no_verified_ack",
+          "name": "No FILE_RECEIVED_VERIFIED generated for rejected file",
+          "pass": true,
+          "detail": "ready=1 verified=0"
+        }
+      ]
+    },
+    {
+      "scenario": "invalid_uri",
+      "pass": true,
+      "checks": [
+        {
+          "id": "manifest_pipeline",
+          "name": "Incoming manifest reached production receiver pipeline and persisted pending state",
+          "pass": true,
+          "detail": "ok=true reason=none pending=pending"
+        },
+        {
+          "id": "content_uri_used",
+          "name": "Simulated payload was supplied as a real Android content:// URI",
+          "pass": true,
+          "detail": "content_uri=content://invalid.debug.provider.invalid/nope"
+        },
+        {
+          "id": "pipeline_reached",
+          "name": "Injected attachment reached production receiver completion pipeline",
+          "pass": true,
+          "detail": "transfer_id=transfer-e7e48a2a-8ee9-4eed-9504-0a9e118ff89f local_path="
+        },
+        {
+          "id": "invalid_content_not_stored",
+          "name": "Invalid or missing content:// URI did not produce a stored file",
+          "pass": true,
+          "detail": "path= exists=false"
+        },
+        {
+          "id": "corrupted_rejected",
+          "name": "Invalid content:// URI rejected by production receiver verification",
+          "pass": true,
+          "detail": "reason=missing_local_file status=failed path="
+        },
+        {
+          "id": "no_verified_ack",
+          "name": "No FILE_RECEIVED_VERIFIED generated for rejected file",
+          "pass": true,
+          "detail": "ready=1 verified=0"
+        }
+      ]
+    }
+  ]
+}

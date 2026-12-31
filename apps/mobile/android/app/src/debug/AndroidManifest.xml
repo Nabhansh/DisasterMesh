@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:usesCleartextTraffic="true"
+        tools:targetApi="28"
+        tools:replace="android:usesCleartextTraffic">
+
+        <!-- Debug-only test ContentProvider for incoming content:// URI tests. -->
+        <provider
+            android:name="com.disastermesh.meshtransport.DebugReceiverContentProvider"
+            android:authorities="com.disastermesh.mobile.debug.receiver-test"
+            android:exported="false" />
+    </application>
+
+</manifest>

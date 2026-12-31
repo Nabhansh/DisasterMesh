@@ -2,7 +2,15 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.facebook.react")
-    id("expo-autolinking")
+}
+
+ext {
+    hermesEnabled = (findProperty('hermesEnabled') ?: 'true').toString()
+}
+
+
+react {
+    autolinkLibrariesWithApp()
 }
 
 android {
@@ -31,23 +39,21 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
+            signingConfig signingConfigs.debug
             minifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")
         }
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     kotlinOptions {
-        jvmTarget = "1.8"
+        jvmTarget = "17"
     }
 
-    buildFeatures {
-        newArchEnabled true
-    }
 
     packaging {
         resources {
@@ -66,7 +72,4 @@ dependencies {
     implementation("com.facebook.react:react-android:0.76.9")
     implementation("org.jetbrains.kotlin:kotlin-stdlib:1.9.25")
     implementation("com.google.android.gms:play-services-nearby:19.1.0")
-    // Expo modules (required by expo-sqlite) are autolinked via expo-autolinking plugin.
-    implementation(project(":expo-modules-core"))
-    implementation(project(":expo-sqlite"))
 }

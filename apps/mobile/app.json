@@ -7,11 +7,11 @@
     "version": "0.1.0",
     "owner": "disastermesh",
     "plugins": [
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-asset"
     ],
     "android": {
       "package": "com.disastermesh.mobile",
-      "googleServicesFile": null,
       "permissions": [
         "BLUETOOTH",
         "BLUETOOTH_ADVERTISE",

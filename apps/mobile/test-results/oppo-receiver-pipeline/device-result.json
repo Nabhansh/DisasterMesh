@@ -1,0 +1,134 @@
+{
+  "kind": "LOCAL_RECEIVER_PIPELINE_TEST_NOT_NEARBY",
+  "note": "Single-device local receiver pipeline test. Not a real Nearby phone-to-phone transfer.",
+  "pass": true,
+  "timestamp": "2026-12-31T11:48:55.221Z",
+  "scenarios": [
+    {
+      "scenario": "valid",
+      "pass": true,
+      "checks": [
+        {
+          "id": "manifest_pipeline",
+          "name": "Incoming manifest reached production receiver pipeline and persisted pending state",
+          "pass": true,
+          "detail": "ok=true reason=none pending=pending"
+        },
+        {
+          "id": "pipeline_reached",
+          "name": "Injected attachment reached production receiver completion pipeline",
+          "pass": true,
+          "detail": "transfer_id=transfer-e0e9e031-9581-4071-8679-3f0857f950e4 local_path=/data/user/0/com.disastermesh.mobile/files/attachments/received_900000001"
+        },
+        {
+          "id": "app_storage_copy",
+          "name": "Production native ContentResolver copy wrote the file into app-managed storage",
+          "pass": true,
+          "detail": "path=/data/user/0/com.disastermesh.mobile/files/attachments/received_900000001 exists=true size=621 prefix=/data/user/0/com.disastermesh.mobile/files/attachments/"
+        },
+        {
+          "id": "size_verified",
+          "name": "Actual file size on disk was verified against the manifest",
+          "pass": true,
+          "detail": "manifest=621 actual=621 native=621"
+        },
+        {
+          "id": "sha256_verified",
+          "name": "Native SHA-256 of stored file matched manifest SHA-256",
+          "pass": true,
+          "detail": "manifest=c7092d31a526b926623164b6fc7899833d3c9811f866a77d2d05b06d446648b3 disk=c7092d31a526b926623164b6fc7899833d3c9811f866a77d2d05b06d446648b3 native=c7092d31a526b926623164b6fc7899833d3c9811f866a77d2d05b06d446648b3"
+        },
+        {
+          "id": "sqlite_persisted",
+          "name": "Received attachment persisted as completed in SQLite with matching IDs, path, size and SHA-256",
+          "pass": true,
+          "detail": "status=completed path=/data/user/0/com.disastermesh.mobile/files/attachments/received_900000001 size=621"
+        },
+        {
+          "id": "retrieved_displayed",
+          "name": "Received attachment retrieved from SQLite and decoded as a displayable image",
+          "pass": true,
+          "detail": "decoded={\"height\":64,\"width\":96,\"bounds_height\":64,\"bounds_width\":96,\"ok\":true} label=621 bytes"
+        },
+        {
+          "id": "verified_ack_after_verification",
+          "name": "FILE_RECEIVED_VERIFIED generated once, after verification and persistence",
+          "pass": true,
+          "detail": "ready=1 verified=1 stageOrder=6<7"
+        }
+      ]
+    },
+    {
+      "scenario": "corrupt",
+      "pass": true,
+      "checks": [
+        {
+          "id": "manifest_pipeline",
+          "name": "Incoming manifest reached production receiver pipeline and persisted pending state",
+          "pass": true,
+          "detail": "ok=true reason=none pending=pending"
+        },
+        {
+          "id": "pipeline_reached",
+          "name": "Injected attachment reached production receiver completion pipeline",
+          "pass": true,
+          "detail": "transfer_id=transfer-827bf369-481f-4dd8-bddd-83940880863c local_path=/data/user/0/com.disastermesh.mobile/files/attachments/received_900000002"
+        },
+        {
+          "id": "app_storage_copy",
+          "name": "Production native ContentResolver copy wrote the file into app-managed storage",
+          "pass": true,
+          "detail": "path=/data/user/0/com.disastermesh.mobile/files/attachments/received_900000002 exists=true size=621 prefix=/data/user/0/com.disastermesh.mobile/files/attachments/"
+        },
+        {
+          "id": "corrupted_rejected",
+          "name": "Corrupted (corrupt) file rejected by actual size/SHA verification",
+          "pass": true,
+          "detail": "reason=sha256_mismatch status=failed path="
+        },
+        {
+          "id": "no_verified_ack",
+          "name": "No FILE_RECEIVED_VERIFIED generated for rejected file",
+          "pass": true,
+          "detail": "ready=1 verified=0"
+        }
+      ]
+    },
+    {
+      "scenario": "truncated",
+      "pass": true,
+      "checks": [
+        {
+          "id": "manifest_pipeline",
+          "name": "Incoming manifest reached production receiver pipeline and persisted pending state",
+          "pass": true,
+          "detail": "ok=true reason=none pending=pending"
+        },
+        {
+          "id": "pipeline_reached",
+          "name": "Injected attachment reached production receiver completion pipeline",
+          "pass": true,
+          "detail": "transfer_id=transfer-1b56cc24-fa5c-45e7-acb5-62ff08b6ce40 local_path=/data/user/0/com.disastermesh.mobile/files/attachments/received_900000003"
+        },
+        {
+          "id": "app_storage_copy",
+          "name": "Production native ContentResolver copy wrote the file into app-managed storage",
+          "pass": true,
+          "detail": "path=/data/user/0/com.disastermesh.mobile/files/attachments/received_900000003 exists=true size=310 prefix=/data/user/0/com.disastermesh.mobile/files/attachments/"
+        },
+        {
+          "id": "corrupted_rejected",
+          "name": "Corrupted (truncated) file rejected by actual size/SHA verification",
+          "pass": true,
+          "detail": "reason=size_mismatch status=failed path="
+        },
+        {
+          "id": "no_verified_ack",
+          "name": "No FILE_RECEIVED_VERIFIED generated for rejected file",
+          "pass": true,
+          "detail": "ready=1 verified=0"
+        }
+      ]
+    }
+  ]
+}

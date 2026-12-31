@@ -62,3 +62,25 @@ Thumbs.db
 # Misc
 *.log
 abp-debug.log
+
+# Android build outputs
+**/.cxx/
+**/.gradle/
+**/build/
+**/local.properties
+
+# Local signing keys
+**/*.keystore
+**/*.jks
+
+# Temporary backups
+**/*.backup
+**/*.before-*
+
+# JavaScript dependencies and caches
+**/node_modules/
+**/.expo/
+
+# Raw physical-device diagnostics
+apps/mobile/test-results/**/device-logcat-raw.txt
+apps/mobile/test-results/**/device-info.txt

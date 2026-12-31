@@ -83,4 +83,32 @@ CREATE INDEX IF NOT EXISTS idx_incoming_status
     ON incoming_queue(status);
 CREATE INDEX IF NOT EXISTS idx_acks_ack_for
     ON delivery_acks(ack_for);
+
+CREATE TABLE IF NOT EXISTS file_transfers (
+    attachment_id     TEXT PRIMARY KEY,
+    message_id        TEXT,
+    transfer_id       TEXT NOT NULL,
+    media_type        TEXT NOT NULL,       -- 'photo' | 'video'
+    mime_type         TEXT NOT NULL,
+    filename          TEXT NOT NULL,
+    original_filename TEXT,
+    file_size         INTEGER NOT NULL,
+    sha256            TEXT NOT NULL,
+    timestamp         TEXT NOT NULL,
+    transfer_status   TEXT NOT NULL,        -- 'pending' | 'completed' | 'failed' | 'cancelled'
+    local_path        TEXT NOT NULL,
+    endpoint_id       TEXT,
+    direction         TEXT NOT NULL,       -- 'outgoing' | 'incoming'
+    bytes_transferred INTEGER NOT NULL DEFAULT 0,
+    total_bytes       INTEGER NOT NULL DEFAULT 0,
+    thumbnail_path    TEXT,
+    created_at        TEXT NOT NULL,
+    updated_at        TEXT NOT NULL,
+    UNIQUE (transfer_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_file_transfers_message
+    ON file_transfers(message_id);
+CREATE INDEX IF NOT EXISTS idx_file_transfers_transfer_id
+    ON file_transfers(transfer_id);
 `;

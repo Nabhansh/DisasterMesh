@@ -5,5 +5,9 @@ module.exports = {
     '^.+\\.tsx?$': ['babel-jest', { configFile: './babel.config.js' }],
   },
   transformIgnorePatterns: ['/node_modules/'],
+  moduleNameMapper: {
+    '^expo-crypto$': '<rootDir>/__mocks__/expo-crypto.js',
+    '^expo-sqlite$': '<rootDir>/__mocks__/expo-sqlite.js',
+  },
   setupFiles: [],
 };

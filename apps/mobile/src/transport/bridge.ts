@@ -28,6 +28,9 @@ import type {
   StartAdvertisingOptions,
   StartDiscoveryOptions,
   SendMessageOptions,
+  SendFileOptions,
+  CancelFileTransferOptions,
+  FileTransferEvent,
 } from './types';
 
 const MODULE_NAME = 'MeshTransport';
@@ -56,7 +59,23 @@ export function onTransportEvent(
   }
   const subscription = eventEmitter.addListener(
     'MeshTransportEvent',
-    (event: NativeTransportEvent) => listener(event)
+    (event: NativeTransportEvent) => {
+      // Diagnostic logging for the native event pipeline. Never log message
+      // bodies, file contents, or personal data — only type and endpoint id.
+      console.log('[MeshTransportEvent] received:', JSON.stringify({
+        type: event.type,
+        endpoint_id: (event.payload as any)?.endpoint_id,
+      }));
+      if (!event || typeof event !== 'object' || typeof (event as any).type !== 'string') {
+        console.warn('[MeshTransportEvent] invalid event shape:', JSON.stringify(event));
+        return;
+      }
+      if ((event as any).payload == null || typeof (event as any).payload !== 'object') {
+        console.warn('[MeshTransportEvent] invalid payload:', JSON.stringify(event));
+        return;
+      }
+      listener(event);
+    }
   );
   return { remove: () => subscription.remove() };
 }
@@ -125,7 +144,91 @@ export async function sendMessage(
   await MeshTransportNative.sendMessage(options.endpoint_id, options.message);
 }
 
+// ------------------------------------------------------------------ //
+// File transfer
+// ------------------------------------------------------------------ //
+
+function toNativeFilePath(pathOrUri: string): string {
+  if (typeof pathOrUri !== 'string' || !pathOrUri.startsWith('file://')) {
+    return pathOrUri;
+  }
+  const stripped = pathOrUri.slice('file://'.length);
+  try {
+    return decodeURIComponent(stripped);
+  } catch {
+    return stripped;
+  }
+}
+
+export async function sendFile(
+  options: SendFileOptions
+): Promise<void> {
+  await MeshTransportNative.sendFile(
+    options.endpoint_id,
+    toNativeFilePath(options.local_file_path),
+    options.transfer_id
+  );
+}
+
+export async function cancelFileTransfer(
+  options: CancelFileTransferOptions
+): Promise<void> {
+  await MeshTransportNative.cancelFileTransfer(
+    options.endpoint_id,
+    options.transfer_id
+  );
+}
+
+export async function computeFileSha256(
+  filePath: string
+): Promise<string> {
+  return (await MeshTransportNative.computeFileSha256(toNativeFilePath(filePath))) as string;
+}
+
+/** Associate the next incoming FILE payload from an endpoint with a transfer id. */
+export async function prepareIncomingTransfer(
+  endpoint_id: string,
+  transfer_id: string
+): Promise<void> {
+  await MeshTransportNative.prepareIncomingTransfer(endpoint_id, transfer_id);
+}
+
+/** Subscribe to file transfer events from the native side. */
+export function onFileTransferEvent(
+  listener: (event: FileTransferEvent) => void
+): { remove: () => void } {
+  if (!eventEmitter) {
+    return { remove: () => {} };
+  }
+  const subscription = eventEmitter.addListener(
+    'MeshTransportEvent',
+    (event: NativeTransportEvent) => {
+      if (!event || typeof event !== 'object' || typeof (event as any).type !== 'string') {
+        return;
+      }
+      const type = (event as any).type as string;
+      if (
+        type === 'onFileTransferStarted' ||
+        type === 'onFileTransferProgress' ||
+        type === 'onFileTransferCompleted' ||
+        type === 'onFileTransferFailed' ||
+        type === 'onFileTransferCancelled' ||
+        type === 'onFileManifestReceived' ||
+        type === 'onFileReady'
+      ) {
+        const normalizedType = type.replace(/^on/, '').replace(/^[A-Z]/, (c) => c.toLowerCase());
+        listener({
+          type: normalizedType as FileTransferEvent['type'],
+          payload: (event as any).payload || {},
+        });
+      }
+    }
+  );
+  return { remove: () => subscription.remove() };
+}
+
 export const transportBridge = {
+  computeFileSha256,
   startAdvertising,
   stopAdvertising,
   startDiscovery,
@@ -136,7 +239,11 @@ export const transportBridge = {
   disconnect,
   getConnectedDevices,
   sendMessage,
+  sendFile,
+  cancelFileTransfer,
+  prepareIncomingTransfer,
   onTransportEvent,
+  onFileTransferEvent,
 };
 
 export default transportBridge;

@@ -1,0 +1,3 @@
+release apk: 83548329 Dec 31 17:19
+DebugReceiverTestPackage/Module strings: 0
+DM_RECEIVER_TEST strings: 0

@@ -1,0 +1,8 @@
+release apk: 83548333 Dec 31 17:39
+DebugReceiverTest* strings in release dex: 0
+debug authority/test strings in release dex: 0
+android/app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml
+android/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml
+android/app/build/intermediates/packaged_manifests/release/processReleaseManifestForPackage/AndroidManifest.xml
+release merged manifest provider/debug count:
+0

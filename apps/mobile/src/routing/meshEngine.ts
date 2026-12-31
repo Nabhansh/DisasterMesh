@@ -22,6 +22,7 @@ import {
   MessageType as MessageTypeEnum,
   RoutingDecision,
 } from '../types';
+import { generateMessageId } from '../utils/ids';
 
 /** Runtime message-type values (mirrors the shared schema enum). */
 export const MessageType = {
@@ -236,7 +237,7 @@ export class MeshEngine {
   // Internal helpers
   // ------------------------------------------------------------------ //
   private _new_message_id(): string {
-    return crypto.randomUUID?.() ?? `dm-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    return generateMessageId();
   }
 
   private _make_ack(original: MessageEnvelope): MessageEnvelope {

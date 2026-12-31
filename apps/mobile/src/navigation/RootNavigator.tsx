@@ -25,7 +25,7 @@ import { SettingsScreen } from '../screens/SettingsScreen';
 export type RootStackParamList = {
   Onboarding: undefined;
   Home: undefined;
-  Messaging: { destinationId: string; destinationName?: string };
+  Messaging: { destinationId?: string; destinationName?: string } | undefined;
   EmergencySOS: undefined;
   NearbyDevices: undefined;
   NetworkStatus: undefined;

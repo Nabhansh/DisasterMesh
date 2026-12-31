@@ -18,6 +18,7 @@ import {
 import type { MessageEnvelope } from '../types';
 import { transportBridge } from '../transport/bridge';
 import { upsertMessage, recordSeen, enqueueOutgoing } from '../persistence';
+import { generateMessageId } from '../utils/ids';
 
 export const EmergencySOSScreen: React.FC = () => {
   const [sending, setSending] = useState(false);
@@ -26,7 +27,7 @@ export const EmergencySOSScreen: React.FC = () => {
     setSending(true);
     try {
       const envelope: MessageEnvelope = {
-        message_id: `sos-${Date.now()}`,
+        message_id: generateMessageId(),
         sender_id: 'local-device',
         destination_id: 'broadcast',
         message_type: 'emergency_report',
